@@ -13,6 +13,15 @@ layout (constant_id = 5) const float centerShiftY = 0.;
 layout (constant_id = 6) const float edgeRatioX = 0.;
 layout (constant_id = 7) const float edgeRatioY = 0.;
 
+layout (constant_id = 20) const int linearize_input = 0;
+
+vec3 linearToSrgb(vec3 c)
+{
+    vec3 lo = c * 12.92;
+    vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+    return mix(hi, lo, lessThanEqual(c, vec3(0.0031308)));
+}
+
 const vec2 eyeSizeRatio = vec2(eyeSizeRatioX, eyeSizeRatioY);
 const vec2 centerSize = vec2(centerSizeX, centerSizeY);
 const vec2 centerShift = vec2(centerShiftX, centerShiftY);
@@ -116,5 +125,8 @@ void main()
         sampleUV = clamp(sampleUV, lo, hi);
     }
 
-    imageStore(out_img, pos, texture(in_img, sampleUV));
+    vec4 res = texture(in_img, sampleUV);
+    if (linearize_input != 0)
+        res.rgb = linearToSrgb(res.rgb);
+    imageStore(out_img, pos, res);
 }

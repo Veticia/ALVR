@@ -12,6 +12,15 @@ layout (constant_id = 4) const float saturation = 0.;
 layout (constant_id = 5) const float gamma = 0.;
 layout (constant_id = 6) const float sharpening = 0.;
 
+layout (constant_id = 20) const int linearize_input = 0;
+
+vec3 linearToSrgb(vec3 c)
+{
+    vec3 lo = c * 12.92;
+    vec3 hi = 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055;
+    return mix(hi, lo, lessThanEqual(c, vec3(0.0031308)));
+}
+
 vec3 GetSharpenNeighborComponent(vec2 uv, float xoff, float yoff)
 {
     const float sharpenNeighbourWeight = -sharpening / 8.;
@@ -49,6 +58,9 @@ void main()
 
     pixel = clamp(pixel, 0., 1.);
     pixel = pow(pixel, vec3(1. / gamma)); // gamma
+
+    if (linearize_input != 0)
+        pixel = linearToSrgb(pixel);
 
     imageStore(out_img, pos, vec4(pixel, 1.));
 }

@@ -191,6 +191,23 @@ public:
             warpCapableChain = settings->m_enableFoveatedEncoding;
         }
 
+        // Direct-mode swapchain textures carry linear values, but the client
+        // expects the stream to be sRGB-encoded (the win32 path re-encodes in
+        // its frame shader). Set linearize_input on the first render stage so
+        // the encoder receives sRGB-encoded data.
+        {
+            auto& firstPipe = pipeCIs.front();
+            u32 off = (u32)firstPipe.specData.size();
+            firstPipe.specs.push_back({
+                .constantID = 20,
+                .offset = off,
+                .size = sizeof(int32_t),
+            });
+            int32_t one = 1;
+            auto* p = reinterpret_cast<u8*>(&one);
+            firstPipe.specData.insert(firstPipe.specData.end(), p, p + sizeof(one));
+        }
+
         outExtent = rendererCI.outputExtent;
         renderer.emplace(vkCtx, rendererCI, pipeCIs);
     }
